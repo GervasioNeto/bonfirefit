@@ -1,5 +1,5 @@
 import { Tabs } from 'expo-router';
-import { Flame, BarChart2 } from 'lucide-react-native';
+import { Flame, BarChart2, Dumbbell } from 'lucide-react-native';
 import { colors } from '../../constants/colors';
 
 export default function AppLayout() {
@@ -27,9 +27,18 @@ export default function AppLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Treinos',
+          title: 'Histórico',
           tabBarIcon: ({ color, size }) => (
             <Flame size={size} color={color} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="workouts"
+        options={{
+          title: 'Treinos',
+          tabBarIcon: ({ color, size }) => (
+            <Dumbbell size={size} color={color} />
           ),
         }}
       />
@@ -42,13 +51,8 @@ export default function AppLayout() {
           ),
         }}
       />
-      {/* Rota de detalhe — acessível mas oculta da tab bar */}
-      <Tabs.Screen
-        name="treino/[id]"
-        options={{
-          href: null,
-        }}
-      />
+      <Tabs.Screen name="treino/[id]" options={{ href: null }} />
+      <Tabs.Screen name="workout/[dayId]" options={{ href: null }} />
     </Tabs>
   );
 }
