@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -7,9 +7,9 @@ import {
   ActivityIndicator,
   TouchableOpacity,
 } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter, useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ArrowLeft } from 'lucide-react-native';
+import { ArrowLeft, Plus } from 'lucide-react-native';
 import { getDayExercises, WorkoutDayExercise } from '../../../lib/workouts';
 import { ExerciseRow } from '../../../components/ExerciseRow';
 import { colors } from '../../../constants/colors';
@@ -20,12 +20,17 @@ export default function WorkoutDayScreen() {
   const [exercises, setExercises] = useState<WorkoutDayExercise[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
+  const loadExercises = useCallback(async () => {
     if (!dayId) return;
-    getDayExercises(dayId)
-      .then(setExercises)
-      .finally(() => setLoading(false));
+    const data = await getDayExercises(dayId);
+    setExercises(data);
   }, [dayId]);
+
+  useFocusEffect(
+    useCallback(() => {
+      loadExercises().finally(() => setLoading(false));
+    }, [loadExercises])
+  );
 
   if (loading) {
     return (
@@ -47,6 +52,18 @@ export default function WorkoutDayScreen() {
             {exercises.length} {exercises.length === 1 ? 'exercício' : 'exercícios'}
           </Text>
         </View>
+        <TouchableOpacity
+          style={styles.addButton}
+          onPress={() =>
+            router.push({
+              pathname: '/(app)/workouts/exercise-search',
+              params: { dayId },
+            })
+          }
+          activeOpacity={0.7}
+        >
+          <Plus size={20} color={colors.primary} />
+        </TouchableOpacity>
       </View>
 
       <FlatList
@@ -60,7 +77,9 @@ export default function WorkoutDayScreen() {
         ListEmptyComponent={
           <View style={styles.emptyState}>
             <Text style={styles.emptyTitle}>Nenhum exercício</Text>
-            <Text style={styles.emptySubtitle}>Adicione exercícios a este dia</Text>
+            <Text style={styles.emptySubtitle}>
+              Toque em + para adicionar exercícios
+            </Text>
           </View>
         }
       />
@@ -99,6 +118,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   headerText: {
+    flex: 1,
     gap: 2,
   },
   headerTitle: {
@@ -109,6 +129,16 @@ const styles = StyleSheet.create({
   headerSubtitle: {
     color: colors.textSecondary,
     fontSize: 13,
+  },
+  addButton: {
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 10,
+    backgroundColor: colors.primary + '22',
+    borderWidth: 1,
+    borderColor: colors.primary + '44',
   },
   list: {
     padding: 16,

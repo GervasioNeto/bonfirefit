@@ -52,7 +52,6 @@ export default function AppLayout() {
         }}
       />
       <Tabs.Screen name="treino/[id]" options={{ href: null }} />
-      <Tabs.Screen name="workout/[dayId]" options={{ href: null }} />
     </Tabs>
   );
 }

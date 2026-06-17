@@ -95,5 +95,125 @@ export async function getDayExercises(dayId: string): Promise<WorkoutDayExercise
     .order('order_index');
 
   if (error || !data) return [];
-  return data as WorkoutDayExercise[];
+  return data as unknown as WorkoutDayExercise[];
+}
+
+export interface Exercise {
+  id: string;
+  name: string;
+  name_pt: string | null;
+  body_part: string | null;
+  target_muscle: string | null;
+  equipment: string | null;
+  gif_url: string | null;
+}
+
+export async function createPlan(
+  userId: string,
+  name: string,
+  description?: string
+): Promise<WorkoutPlan> {
+  // deactivate any existing active plan
+  await supabase
+    .from('workout_plans')
+    .update({ is_active: false })
+    .eq('user_id', userId)
+    .eq('is_active', true);
+
+  const { data, error } = await supabase
+    .from('workout_plans')
+    .insert({ user_id: userId, name, description: description ?? null, is_active: true })
+    .select()
+    .single();
+
+  if (error || !data) throw new Error(error?.message ?? 'Failed to create plan');
+  return data;
+}
+
+export async function addDay(
+  planId: string,
+  weekday: number,
+  name: string,
+  subtitle?: string
+): Promise<WorkoutDay> {
+  const { data: existing } = await supabase
+    .from('workout_days')
+    .select('order_index')
+    .eq('plan_id', planId)
+    .order('order_index', { ascending: false })
+    .limit(1)
+    .single();
+
+  const nextIndex = existing ? existing.order_index + 1 : 0;
+
+  const { data, error } = await supabase
+    .from('workout_days')
+    .insert({
+      plan_id: planId,
+      weekday,
+      name,
+      subtitle: subtitle ?? null,
+      order_index: nextIndex,
+    })
+    .select()
+    .single();
+
+  if (error || !data) throw new Error(error?.message ?? 'Failed to add day');
+  return data;
+}
+
+export async function addExerciseToDay(
+  dayId: string,
+  exerciseId: string,
+  sets: number,
+  reps: string,
+  restSeconds?: number,
+  tip?: string
+): Promise<void> {
+  const { data: existing } = await supabase
+    .from('workout_day_exercises')
+    .select('order_index')
+    .eq('day_id', dayId)
+    .order('order_index', { ascending: false })
+    .limit(1)
+    .single();
+
+  const nextIndex = existing ? existing.order_index + 1 : 0;
+
+  const { error } = await supabase
+    .from('workout_day_exercises')
+    .insert({
+      day_id: dayId,
+      exercise_id: exerciseId,
+      sets,
+      reps,
+      rest_seconds: restSeconds ?? null,
+      tip: tip ?? null,
+      order_index: nextIndex,
+    });
+
+  if (error) throw new Error(error.message);
+}
+
+export async function upsertExercise(exercise: {
+  external_id: string;
+  name: string;
+  body_part: string | null;
+  target_muscle: string | null;
+  secondary_muscles: string[];
+  equipment: string | null;
+  gif_url: string | null;
+  instructions: string[];
+}): Promise<string> {
+  const { data, error } = await supabase
+    .from('exercises')
+    .upsert(
+      { ...exercise, user_id: null },
+      { onConflict: 'external_id', ignoreDuplicates: false }
+    )
+    .select('id')
+    .single();
+
+  if (error || !data) throw new Error(error?.message ?? 'Failed to upsert exercise');
+  return data.id;
 }
