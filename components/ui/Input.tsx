@@ -26,7 +26,7 @@ export function Input({
 }: InputProps) {
   return (
     <View style={styles.container}>
-      {rotulo && <Text style={styles.rotulo}>{rotulo}</Text>}
+      {rotulo ? <Text style={styles.rotulo}>{rotulo}</Text> : null}
       <TextInput
         style={[styles.input, erro ? styles.inputErro : null]}
         value={valor}
@@ -39,7 +39,7 @@ export function Input({
         autoComplete={autoComplete}
         selectionColor={colors.primary}
       />
-      {erro && <Text style={styles.erro}>{erro}</Text>}
+      {erro ? <Text style={styles.erro}>{erro}</Text> : null}
     </View>
   );
 }
